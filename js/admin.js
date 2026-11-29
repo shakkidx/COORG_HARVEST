@@ -148,6 +148,27 @@ window.switchAdminTab = function(targetView) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 
   // View title and header buttons setup
+  const mobileQuickBtn = document.getElementById("admin-mobile-quick-btn");
+  if (mobileQuickBtn) {
+    if (targetView === "products-view") {
+      mobileQuickBtn.innerHTML = `<i class="fa-solid fa-plus"></i> <span>Product</span>`;
+      mobileQuickBtn.setAttribute("onclick", "openAddProductModal()");
+      mobileQuickBtn.style.display = "inline-flex";
+    } else if (targetView === "purchases-view") {
+      mobileQuickBtn.innerHTML = `<i class="fa-solid fa-plus"></i> <span>Inward</span>`;
+      mobileQuickBtn.setAttribute("onclick", "openAddPurchaseModal()");
+      mobileQuickBtn.style.display = "inline-flex";
+    } else if (targetView === "inventory-view") {
+      mobileQuickBtn.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>Damage</span>`;
+      mobileQuickBtn.setAttribute("onclick", "openDamagedStockModal()");
+      mobileQuickBtn.style.display = "inline-flex";
+    } else {
+      mobileQuickBtn.innerHTML = `<i class="fa-solid fa-plus"></i> <span>Order</span>`;
+      mobileQuickBtn.setAttribute("onclick", "openManualOrderModal()");
+      mobileQuickBtn.style.display = "inline-flex";
+    }
+  }
+
   if (targetView === "dashboard-view") {
     if (viewTitle) viewTitle.textContent = "Dashboard Overview";
     if (headerBtn) {
@@ -440,12 +461,14 @@ window.saveProductCrudForm = async function() {
   const gstType = document.getElementById("crud-gst-type")?.value || "inclusive";
   const hsnCode = document.getElementById("crud-hsn")?.value.trim() || "0901";
   const stock = parseInt(document.getElementById("crud-stock").value) || 0;
-  const image = document.getElementById("crud-image").value;
-  const description = document.getElementById("crud-desc").value.trim();
-  const origin = document.getElementById("crud-origin").value.trim();
-  const ingredients = document.getElementById("crud-ingredients").value.split(",").map(i => i.trim()).filter(Boolean);
-  const benefits = document.getElementById("crud-benefits").value.split(",").map(b => b.trim()).filter(Boolean);
-  const usage = document.getElementById("crud-usage").value.trim();
+  const image = document.getElementById("crud-image").value.trim() || "https://images.unsplash.com/photo-1596797038530-2c107229654b?auto=format&fit=crop&w=600&q=80";
+  const description = document.getElementById("crud-desc")?.value.trim() || `${name} sourced fresh from verified Kodagu plantation farmers.`;
+  const origin = document.getElementById("crud-origin")?.value.trim() || "Kodagu, Karnataka";
+  const rawIng = (document.getElementById("crud-ingredients")?.value || "").trim();
+  const ingredients = rawIng ? rawIng.split(",").map(i => i.trim()).filter(Boolean) : [name];
+  const rawBen = (document.getElementById("crud-benefits")?.value || "").trim();
+  const benefits = rawBen ? rawBen.split(",").map(b => b.trim()).filter(Boolean) : ["100% natural, unadulterated quality", "Fresh harvest from Coorg plantations"];
+  const usage = document.getElementById("crud-usage")?.value.trim() || "Store in an airtight container in a cool, dry place.";
 
   const galleryImages = Array.from(document.querySelectorAll(".gallery-image-url")).map(input => input.value.trim()).filter(val => val !== "");
 
@@ -2342,11 +2365,19 @@ window.saveManualOrder = async function() {
   try {
     await window.CoorgDB.placeOrder(orderDetails);
     
-    // Download tax invoice and delivery slip
-    await window.adminDownloadInvoice(orderId);
-    await window.adminDownloadDeliverySlip(orderId);
+    // Safely attempt invoice & delivery slip download without blocking order on mobile
+    try {
+      if (typeof window.adminDownloadInvoice === 'function') {
+        await window.adminDownloadInvoice(orderId);
+      }
+      if (typeof window.adminDownloadDeliverySlip === 'function') {
+        await window.adminDownloadDeliverySlip(orderId);
+      }
+    } catch (pdfErr) {
+      console.warn("Mobile auto-download document skipped:", pdfErr);
+    }
     
-    alert(`🎉 Order ${orderId} (${channel}) placed successfully! Invoice and delivery slip downloaded.`);
+    alert(`🎉 Order ${orderId} (${channel}) placed successfully!`);
     
     closeManualOrderModal();
     renderOrdersTable();
@@ -2356,7 +2387,7 @@ window.saveManualOrder = async function() {
     renderActivityLogsList();
   } catch (err) {
     console.error("Failed to save manual order:", err);
-    alert("Failed to place order. Please check the console logs.");
+    alert("Failed to place order: " + (err.message || "Please check details and try again."));
   }
 };
 
@@ -2462,7 +2493,7 @@ window.addPurchaseItemRow = function(productId = "", qty = 10, unitCost = 0, gst
 
   const rowHtml = `
     <tr id="${rowId}">
-      <td style="min-width: 220px;">
+      <td data-label="Product" style="min-width: 220px;">
         <div style="display:flex; flex-direction:column; gap:4px;">
           <div style="display:flex; gap:4px; align-items:center;">
             <select class="form-control pur-item-prod" style="padding:4px 6px; font-size:0.8rem; flex:1;" onchange="onPurchaseProdChange('${rowId}')">
@@ -2477,22 +2508,22 @@ window.addPurchaseItemRow = function(productId = "", qty = 10, unitCost = 0, gst
           <input type="text" class="form-control pur-item-custom-name" placeholder="Type new product name..." style="display:none; padding:4px 8px; font-size:0.8rem; border-color:var(--primary-green); background:#f4fbf6;" oninput="recalculatePurchaseTotals()">
         </div>
       </td>
-      <td>
+      <td data-label="HSN">
         <input type="text" class="form-control pur-item-hsn" value="0904" style="padding:4px; font-size:0.8rem; width:65px;">
       </td>
-      <td>
+      <td data-label="Quantity">
         <input type="number" class="form-control pur-item-qty" min="1" value="${qty}" style="padding:4px; font-size:0.8rem; width:70px;" oninput="recalculatePurchaseTotals()">
       </td>
-      <td>
+      <td data-label="Unit Cost">
         <input type="number" class="form-control pur-item-cost" min="0" step="0.01" value="${unitCost}" style="padding:4px; font-size:0.8rem; width:95px;" oninput="recalculatePurchaseTotals()">
       </td>
-      <td>
+      <td data-label="Tax Mode">
         <select class="form-control pur-item-gst-type" style="padding:4px; font-size:0.75rem; width:115px;" onchange="recalculatePurchaseTotals()">
           <option value="exclusive" ${gstType === 'exclusive' ? 'selected' : ''}>Exclusive (+Tax)</option>
           <option value="inclusive" ${gstType === 'inclusive' ? 'selected' : ''}>Inclusive (Inc. Tax)</option>
         </select>
       </td>
-      <td>
+      <td data-label="GST Rate">
         <select class="form-control pur-item-gst" style="padding:4px; font-size:0.8rem; width:75px;" onchange="recalculatePurchaseTotals()">
           <option value="0" ${gstRate === 0 ? 'selected' : ''}>0%</option>
           <option value="5" ${gstRate === 5 ? 'selected' : ''}>5%</option>
@@ -2500,10 +2531,10 @@ window.addPurchaseItemRow = function(productId = "", qty = 10, unitCost = 0, gst
           <option value="18" ${gstRate === 18 ? 'selected' : ''}>18%</option>
         </select>
       </td>
-      <td class="pur-item-taxable" style="font-weight:600;">₹0.00</td>
-      <td class="pur-item-tax" style="color:var(--accent-gold);">₹0.00</td>
-      <td class="pur-item-total" style="font-weight:700; color:var(--primary-green);">₹0.00</td>
-      <td>
+      <td data-label="Taxable" class="pur-item-taxable" style="font-weight:600;">₹0.00</td>
+      <td data-label="Tax Amount" class="pur-item-tax" style="color:var(--accent-gold);">₹0.00</td>
+      <td data-label="Total Amount" class="pur-item-total" style="font-weight:700; color:var(--primary-green);">₹0.00</td>
+      <td data-label="Action">
         <button type="button" onclick="removePurchaseItemRow('${rowId}')" style="background:none; border:none; color:var(--red); cursor:pointer;">
           <i class="fa-regular fa-trash-can"></i>
         </button>

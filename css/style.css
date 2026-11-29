@@ -3855,8 +3855,90 @@ footer {
 .channel-badge-store { background: #f3e8ff; color: #6b21a8; border: 1px solid #e9d5ff; }
 .channel-badge-phone { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
 
+/* ==========================================================================
+   ADMIN LAYOUT, MODAL & RESPONSIVE STYLES
+   ========================================================================== */
+
+/* Multi-Channel Order Form Layout (Desktop) */
+.manual-order-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 20px;
+}
+
+.manual-order-col-customer {
+  border-right: 1px solid var(--light-gray);
+  padding-right: 20px;
+}
+
+.manual-order-expenses-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+/* Inward Purchase Form Layout (Desktop) */
+.purchase-vendor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.purchase-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.purchase-summary-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+/* Product Pricing & Stock Grid (Desktop) */
+.product-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  margin-bottom: 15px;
+  background: #f8faf8;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+/* Stats grids variations */
+.admin-stats-grid-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.admin-stats-grid-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.coupon-charts-grid,
+.category-charts-grid {
+  grid-template-columns: 1fr 1.2fr;
+}
+
+.settings-charts-grid {
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+}
+
 /* Responsive Media Queries for Admin */
 @media (max-width: 992px) {
+  html, body {
+    overflow-x: hidden !important;
+    max-width: 100vw !important;
+    width: 100% !important;
+  }
+
   .admin-mobile-appbar {
     display: flex;
   }
@@ -3866,7 +3948,11 @@ footer {
   }
 
   .admin-layout {
-    grid-template-columns: 1fr;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    min-width: 0 !important;
+    overflow-x: hidden !important;
     padding-top: 56px;
     padding-bottom: calc(65px + env(safe-area-inset-bottom, 0px)) !important;
   }
@@ -3902,7 +3988,19 @@ footer {
   }
 
   .admin-content-area {
-    padding: 14px 12px;
+    padding: 14px 12px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  .admin-view-tab {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: hidden !important;
   }
 
   /* Responsive header row & typography */
@@ -3910,7 +4008,8 @@ footer {
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
+    width: 100% !important;
   }
 
   #admin-view-title {
@@ -3918,7 +4017,7 @@ footer {
     line-height: 1.35 !important;
     white-space: normal !important;
     word-break: break-word !important;
-    margin-bottom: 4px !important;
+    margin-bottom: 2px !important;
   }
 
   /* Hide redundant empty button row in header on mobile */
@@ -3929,17 +4028,22 @@ footer {
   /* Compact stat cards on mobile */
   .admin-data-card {
     padding: 14px 12px !important;
-    border-radius: 10px !important;
-    margin-bottom: 16px !important;
+    border-radius: 12px !important;
+    margin-bottom: 14px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow: hidden;
   }
 
   .stat-box {
-    padding: 14px 14px !important;
+    padding: 12px 14px !important;
     border-radius: 10px !important;
   }
 
   .stat-box-num {
-    font-size: 1.35rem !important;
+    font-size: 1.3rem !important;
   }
 
   .stat-box-info p {
@@ -3948,38 +4052,25 @@ footer {
   }
 
   .stat-box-icon {
-    width: 38px !important;
-    height: 38px !important;
-    font-size: 1.1rem !important;
+    width: 36px !important;
+    height: 36px !important;
+    font-size: 1.05rem !important;
   }
 
-  .admin-stats-grid {
+  .admin-stats-grid,
+  .admin-stats-grid-4,
+  .admin-stats-grid-3 {
     grid-template-columns: repeat(2, 1fr) !important;
     gap: 10px !important;
-    margin-bottom: 16px !important;
+    margin-bottom: 14px !important;
   }
 
-  /* Responsive tables with horizontal scroll and proper column widths */
-  .admin-table-wrapper {
-    width: 100% !important;
-    max-width: 100% !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch;
-    margin-top: 12px;
-    border: 1px solid var(--light-gray);
-    border-radius: 8px;
-    background: #ffffff;
-  }
-
-  .admin-table {
-    min-width: 720px !important;
-    width: 100% !important;
-  }
-
-  .admin-table th, .admin-table td {
-    padding: 10px 12px !important;
-    font-size: 0.82rem !important;
-    white-space: nowrap;
+  .admin-charts-grid,
+  .coupon-charts-grid,
+  .category-charts-grid,
+  .settings-charts-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
   }
 
   /* Responsive filters and action bars */
@@ -3988,7 +4079,8 @@ footer {
     flex-direction: column !important;
     align-items: stretch !important;
     gap: 10px !important;
-    margin-bottom: 12px !important;
+    margin-bottom: 14px !important;
+    width: 100% !important;
   }
 
   .table-controls input,
@@ -3997,8 +4089,9 @@ footer {
   .table-controls button {
     width: 100% !important;
     max-width: 100% !important;
-    min-height: 40px !important;
+    min-height: 44px !important;
     box-sizing: border-box !important;
+    font-size: 0.9rem !important;
   }
 
   .table-controls > div {
@@ -4013,6 +4106,7 @@ footer {
     flex-direction: column !important;
     align-items: stretch !important;
     gap: 12px !important;
+    width: 100% !important;
   }
 
   .admin-filter-bar > div {
@@ -4028,7 +4122,9 @@ footer {
   .admin-filter-bar button {
     width: 100% !important;
     max-width: 100% !important;
-    min-height: 40px !important;
+    min-height: 44px !important;
+    font-size: 0.9rem !important;
+    box-sizing: border-box !important;
   }
 
   .admin-filter-actions {
@@ -4038,35 +4134,128 @@ footer {
     gap: 8px !important;
   }
 
+  /* Clean visible mobile action buttons */
+  .btn,
+  .table-controls .btn,
   .admin-filter-actions .btn {
-    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
     justify-content: center !important;
-    min-height: 40px !important;
-  }
-
-  /* Clean mobile buttons */
-  .btn {
+    gap: 8px !important;
+    width: 100% !important;
+    min-height: 44px !important;
     padding: 10px 16px !important;
-    font-size: 0.88rem !important;
+    font-size: 0.9rem !important;
+    font-weight: 600 !important;
     border-radius: 8px !important;
+    box-sizing: border-box !important;
+    white-space: normal !important;
+    cursor: pointer !important;
   }
 
   .btn-primary {
+    background-color: var(--primary-green) !important;
+    color: #ffffff !important;
+    border: 2px solid var(--primary-green) !important;
+  }
+
+  .btn-secondary {
+    background-color: #ffffff !important;
+    color: var(--primary-green) !important;
+    border: 2px solid var(--primary-green) !important;
+  }
+
+  .btn-secondary:hover,
+  .btn-secondary:active {
+    background-color: var(--primary-green) !important;
     color: #ffffff !important;
   }
 
-  /* Modals on mobile */
+  /* Form layouts inside modals on mobile */
+  .manual-order-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+
+  .manual-order-col-customer {
+    border-right: none !important;
+    padding-right: 0 !important;
+    padding-bottom: 16px !important;
+    border-bottom: 2px solid #e2e8f0 !important;
+  }
+
+  .manual-order-expenses-grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+  }
+
+  .purchase-vendor-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+
+  .purchase-meta-grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+  }
+
+  .purchase-summary-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 14px !important;
+  }
+
+  .product-pricing-grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+  }
+
+  .form-row-2, .form-row-3 {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  /* Modals on mobile: Full-screen App Sheet format */
+  .admin-modal-overlay {
+    padding: 0 !important;
+    align-items: flex-end !important;
+  }
+
   .admin-modal {
-    width: 96% !important;
-    max-width: 96% !important;
-    max-height: 92vh !important;
-    margin: auto !important;
-    border-radius: 12px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 94vh !important;
+    max-height: 94vh !important;
+    margin: 0 !important;
+    border-radius: 18px 18px 0 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .admin-modal-header {
+    padding: 16px 18px !important;
+    flex-shrink: 0;
+  }
+
+  .admin-modal-header h3 {
+    font-size: 1.1rem !important;
+  }
+
+  .admin-modal-close {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.15);
   }
 
   .admin-modal-body {
-    padding: 16px 12px !important;
-    max-height: calc(92vh - 125px) !important;
+    padding: 16px 14px !important;
+    flex: 1 1 auto !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch;
   }
@@ -4075,24 +4264,193 @@ footer {
     padding: 12px 14px !important;
     position: sticky;
     bottom: 0;
-    background: #ffffff;
-    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06);
-    z-index: 10;
+    background: #ffffff !important;
+    border-top: 1px solid #e2e8f0 !important;
+    box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.08) !important;
+    z-index: 20;
+    display: flex !important;
+    gap: 10px !important;
+    flex-shrink: 0;
   }
 
   .admin-modal-footer button {
     flex: 1;
-    min-height: 44px;
+    min-height: 48px !important;
+    font-size: 0.92rem !important;
+    font-weight: 700 !important;
+  }
+}
+
+/* ==========================================================================
+   MOBILE DATA CARDS TRANSFORMATION (TABLES -> CARDS ON <= 860px)
+   ========================================================================== */
+@media (max-width: 860px) {
+  .admin-table-wrapper {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: visible !important;
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin-top: 8px !important;
   }
 
-  .form-row-2, .form-row-3 {
-    grid-template-columns: 1fr !important;
-    gap: 10px !important;
+  .admin-table {
+    display: block !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+  }
+
+  .admin-table thead {
+    display: none !important;
+  }
+
+  .admin-table tbody {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 14px !important;
+    width: 100% !important;
+  }
+
+  .admin-table tr {
+    display: block !important;
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+    padding: 12px 14px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .admin-table td {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 8px 0 !important;
+    border-bottom: 1px dashed #f1f5f9 !important;
+    font-size: 0.88rem !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    text-align: right !important;
+    min-height: 32px !important;
+  }
+
+  .admin-table td:last-child {
+    border-bottom: none !important;
+    padding-top: 10px !important;
+    padding-bottom: 0 !important;
+  }
+
+  .admin-table td::before {
+    content: attr(data-label);
+    font-weight: 600 !important;
+    color: #64748b !important;
+    text-align: left !important;
+    font-size: 0.78rem !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.4px !important;
+    flex-shrink: 0 !important;
+    margin-right: 12px !important;
+  }
+
+  /* Card Header styling for top item */
+  .admin-table td[data-label="Order ID / Channel"],
+  .admin-table td[data-label="Invoice No"],
+  .admin-table td[data-label="Product"] {
+    border-bottom: 2px solid #f1f5f9 !important;
+    padding-bottom: 8px !important;
+    margin-bottom: 2px !important;
+  }
+
+  .admin-table td[data-label="Actions"],
+  .admin-table td[data-label="Quick Actions"] {
+    justify-content: flex-end !important;
+    border-top: 1px solid #f1f5f9 !important;
+    margin-top: 6px !important;
+  }
+
+  .admin-table td[data-label="Actions"]::before,
+  .admin-table td[data-label="Quick Actions"]::before {
+    margin-right: auto !important;
+  }
+
+  .admin-table .action-btns {
+    display: flex !important;
+    gap: 8px !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+  }
+
+  .admin-table .action-btn {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 8px !important;
+    font-size: 0.95rem !important;
+  }
+
+  .admin-table td[data-label="Tracking"] > div {
+    justify-content: flex-end !important;
+  }
+
+  .admin-table td[data-label="Payment / Status"] select {
+    max-width: 160px !important;
+    height: 36px !important;
+    font-size: 0.82rem !important;
+  }
+
+  /* Inward modal row styling on mobile */
+  #purchase-items-table-body {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    width: 100% !important;
+  }
+
+  #purchase-items-table-body tr {
+    display: block !important;
+    background: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 8px !important;
+    padding: 10px 12px !important;
+  }
+
+  #purchase-items-table-body td {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 6px 0 !important;
+    border-bottom: 1px dashed #e2e8f0 !important;
+  }
+
+  #purchase-items-table-body td:last-child {
+    border-bottom: none !important;
+  }
+
+  #purchase-items-table-body td::before {
+    content: attr(data-label);
+    font-weight: 600 !important;
+    color: #475569 !important;
+    font-size: 0.78rem !important;
   }
 }
 
 @media (max-width: 576px) {
-  .admin-stats-grid {
+  .admin-stats-grid,
+  .admin-stats-grid-4,
+  .admin-stats-grid-3 {
+    grid-template-columns: 1fr !important;
+  }
+
+  .manual-order-expenses-grid,
+  .purchase-meta-grid,
+  .product-pricing-grid {
     grid-template-columns: 1fr !important;
   }
 }
