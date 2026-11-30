@@ -410,6 +410,15 @@ const seedCoupons = [
   { code: "WELCOME10", type: "percent", value: 10, description: "10% discount for first-time buyers." }
 ];
 
+const seedCategories = [
+  { id: "premium-spices", name: "Premium Spices" },
+  { id: "herbal-teas", name: "Herbal Teas" },
+  { id: "coffee-collection", name: "Coffee Collection" },
+  { id: "forest-honey", name: "Forest Honey" },
+  { id: "wellness-products", name: "Wellness Products" },
+  { id: "coorg-specialties", name: "Coorg Specialties" }
+];
+
 const seedMockOrders = [
   {
     id: "CH-2026-9281",
@@ -472,8 +481,14 @@ const seedMockOrders = [
 
 // Initialize database connection and schemas
 async function initDatabase() {
-  let host = process.env.DB_HOST || '127.0.0.1';
-  let port = parseInt(process.env.DB_PORT || '3306');
+  const hostsToTry = [];
+  if (process.env.DB_HOST) {
+    hostsToTry.push(process.env.DB_HOST);
+  }
+  if (!hostsToTry.includes('localhost')) hostsToTry.push('localhost');
+  if (!hostsToTry.includes('127.0.0.1')) hostsToTry.push('127.0.0.1');
+
+  const port = parseInt(process.env.DB_PORT || '3306');
   const user = process.env.DB_USER || 'u279206464_coorgharvest';
   const password = process.env.DB_PASSWORD || 'Coorgharvest4%';
   const database = process.env.DB_NAME || 'u279206464_coorgharvest';
@@ -483,8 +498,7 @@ async function initDatabase() {
     if (process.env.SSH_TUNNEL_ENABLED === 'true') {
       const tunnelPort = await setupSshTunnel();
       if (tunnelPort) {
-        host = '127.0.0.1';
-        port = tunnelPort;
+        hostsToTry.unshift('127.0.0.1');
       }
     }
   } catch (tunnelError) {
@@ -492,40 +506,48 @@ async function initDatabase() {
     console.error(tunnelError.message);
   }
 
-  console.log(`🔌 Attempting to connect to MySQL database at ${host}:${port}...`);
+  let connected = false;
+  for (const host of hostsToTry) {
+    try {
+      console.log(`🔌 Attempting to connect to MySQL database at ${host}:${port}...`);
+      const pool = mysql.createPool({
+        host,
+        user,
+        password,
+        database,
+        port,
+        waitForConnections: true,
+        connectionLimit: 10,
+        queueLimit: 0,
+        connectTimeout: 5000
+      });
 
-  try {
-    db = mysql.createPool({
-      host,
-      user,
-      password,
-      database,
-      port,
-      waitForConnections: true,
-      connectionLimit: 10,
-      queueLimit: 0
-    });
+      const connection = await pool.getConnection();
+      connection.release();
+      db = pool;
+      dbConnected = true;
+      connected = true;
+      console.log(`✅ Database connected successfully to ${host}:${port}!`);
 
-    // Test connectivity
-    const connection = await db.getConnection();
-    connection.release();
-    dbConnected = true;
-    console.log('✅ Database connected successfully!');
+      // Create Tables if not exist
+      await createTables();
 
-    // Create Tables if not exist
-    await createTables();
+      // Seed Data if Tables are empty
+      await seedDatabase();
+      break;
+    } catch (err) {
+      console.warn(`⚠️ Failed connecting to MySQL at ${host}: ${err.message}`);
+    }
+  }
 
-    // Seed Data if Tables are empty
-    await seedDatabase();
-
-  } catch (error) {
+  if (!connected) {
     dbConnected = false;
-    console.error('❌ Database initialization failed!');
-    console.error(error.message);
-    console.log('⚠️ Running in OFFLINE mock storage fallback mode. Database modifications will not be saved.');
-    
-    // Clean up tunnel if database connection failed
+    console.error('❌ Database initialization failed on all host targets!');
+    console.log('⚠️ Running in OFFLINE fallback mode. Catalog and db-sync will be served from fallback seed data.');
     closeSshTunnel();
+
+    // Auto-retry connection every 30 seconds
+    setTimeout(initDatabase, 30000);
   }
 }
 
@@ -953,9 +975,40 @@ const checkDB = (req, res, next) => {
   next();
 };
 
-// 1. GET ALL SYNC DATA
-app.get('/api/db-sync', checkDB, async (req, res) => {
+// 1. GET ALL SYNC DATA (Always returns 200 with catalog data even if MySQL is offline)
+app.get('/api/db-sync', async (req, res) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  
+  const defaultSettings = {
+    company_name: "Coorg Harvest",
+    company_proprietor: "FAABID FAIZAL P M",
+    company_gstin: "29IJLPM3578P1ZX",
+    company_state_code: "29",
+    company_fssai: "21226110000154",
+    company_default_gst: "5.0",
+    company_address: "Bypass Road, Gonikopal, Kodagu - 571213, Karnataka",
+    company_phone: "+91 9880077218",
+    company_email: "info@coorgharvest.com",
+    delivery_charge: "50",
+    free_delivery_threshold: "500",
+    cod_enabled: "true"
+  };
+
+  if (!dbConnected || !db) {
+    console.warn("⚠️ Serving fallback seed data because MySQL is offline.");
+    return res.json({
+      products: seedProducts,
+      coupons: seedCoupons,
+      orders: seedMockOrders,
+      logs: [],
+      categories: seedCategories,
+      settings: defaultSettings,
+      purchases: [],
+      damagedStock: [],
+      isOffline: true
+    });
+  }
+
   try {
     const [productsRows] = await db.query('SELECT * FROM products');
     const [couponsRows] = await db.query('SELECT * FROM coupons');
@@ -965,27 +1018,30 @@ app.get('/api/db-sync', checkDB, async (req, res) => {
     const [purchasesRows] = await db.query('SELECT * FROM purchases ORDER BY id DESC');
     const [damagedRows] = await db.query('SELECT * FROM damaged_stock ORDER BY id DESC');
 
+    // If products table is empty in MySQL, serve seed products
+    const rawProducts = (productsRows && productsRows.length > 0) ? productsRows : seedProducts;
+
     // Parse JSON columns back to arrays/objects
-    const products = productsRows.map(p => ({
+    const products = rawProducts.map(p => ({
       ...p,
       price: parseFloat(p.price),
       costPrice: parseFloat(p.costPrice || 0),
       gstRate: parseFloat(p.gstRate || 5.00),
       hsnCode: p.hsnCode || '0904',
       oldPrice: p.oldPrice ? parseFloat(p.oldPrice) : null,
-      rating: parseFloat(p.rating),
-      images: typeof p.images === 'string' ? JSON.parse(p.images) : p.images,
-      ingredients: typeof p.ingredients === 'string' ? JSON.parse(p.ingredients) : p.ingredients,
-      benefits: typeof p.benefits === 'string' ? JSON.parse(p.benefits) : p.benefits,
-      reviews: typeof p.reviews === 'string' ? JSON.parse(p.reviews) : p.reviews
+      rating: parseFloat(p.rating || 5),
+      images: typeof p.images === 'string' ? JSON.parse(p.images) : (p.images || [p.image]),
+      ingredients: typeof p.ingredients === 'string' ? JSON.parse(p.ingredients) : (p.ingredients || []),
+      benefits: typeof p.benefits === 'string' ? JSON.parse(p.benefits) : (p.benefits || []),
+      reviews: typeof p.reviews === 'string' ? JSON.parse(p.reviews) : (p.reviews || [])
     }));
 
-    const coupons = couponsRows.map(c => ({
+    const coupons = ((couponsRows && couponsRows.length > 0) ? couponsRows : seedCoupons).map(c => ({
       ...c,
       value: parseFloat(c.value)
     }));
 
-    const orders = ordersRows.map(o => ({
+    const orders = (ordersRows || []).map(o => ({
       ...o,
       subtotal: parseFloat(o.subtotal || 0),
       discount: parseFloat(o.discount || 0),
@@ -1010,7 +1066,7 @@ app.get('/api/db-sync', checkDB, async (req, res) => {
       items: typeof o.items === 'string' ? JSON.parse(o.items) : (o.items || [])
     }));
 
-    const purchases = purchasesRows.map(p => ({
+    const purchases = (purchasesRows || []).map(p => ({
       ...p,
       subtotal: parseFloat(p.subtotal || 0),
       taxAmount: parseFloat(p.taxAmount || 0),
@@ -1018,7 +1074,7 @@ app.get('/api/db-sync', checkDB, async (req, res) => {
       items: typeof p.items === 'string' ? JSON.parse(p.items) : (p.items || [])
     }));
 
-    const damagedStock = damagedRows.map(d => ({
+    const damagedStock = (damagedRows || []).map(d => ({
       ...d,
       qty: parseInt(d.qty || 0),
       unitCost: parseFloat(d.unitCost || 0),
@@ -1026,23 +1082,35 @@ app.get('/api/db-sync', checkDB, async (req, res) => {
     }));
 
     const [settingsRows] = await db.query('SELECT * FROM settings');
-    const settings = settingsRows.reduce((acc, curr) => {
+    const settings = (settingsRows || []).reduce((acc, curr) => {
       acc[curr.setting_key] = curr.setting_value;
       return acc;
-    }, {});
+    }, { ...defaultSettings });
 
     res.json({
       products,
       coupons,
       orders,
-      logs: logsRows,
-      categories: categoriesRows,
+      logs: logsRows || [],
+      categories: ((categoriesRows && categoriesRows.length > 0) ? categoriesRows : seedCategories),
       settings,
       purchases,
       damagedStock
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("❌ Error in db-sync query, serving fallback seed:", err.message);
+    res.json({
+      products: seedProducts,
+      coupons: seedCoupons,
+      orders: seedMockOrders,
+      logs: [],
+      categories: seedCategories,
+      settings: defaultSettings,
+      purchases: [],
+      damagedStock: [],
+      isOffline: true,
+      error: err.message
+    });
   }
 });
 

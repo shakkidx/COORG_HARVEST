@@ -560,40 +560,45 @@
       }
 
       // 2. Render best sellers
-      const bestSellers = window.CoorgDB.getProducts().slice(0, 4); // Fetch first 4
-      const container = document.getElementById("bestsellers-container");
-      
-      if (container && bestSellers.length > 0) {
-        container.innerHTML = bestSellers.map(p => `
-          <div class="product-card">
-            <div class="product-card-img-wrapper">
-              <a href="product.html?id=${p.id}">
-                <img src="${p.image}" alt="${p.name}" class="product-card-img">
-              </a>
-              ${p.badge ? `<span class="badge-tag">${p.badge}</span>` : ''}
-              <button class="wishlist-btn" onclick="toggleWishlist(this, '${p.id}')" title="Add to Wishlist">
-                <i class="fa-regular fa-heart"></i>
-              </button>
-            </div>
-            <div class="product-card-body">
-              <div class="product-card-category">${p.category}</div>
-              <h3 class="product-card-title"><a href="product.html?id=${p.id}">${p.name}</a></h3>
-              <div class="product-rating">
-                ${getStarHTML(p.rating)}
-                <span>(${p.ratingCount})</span>
-              </div>
-              <div class="product-card-price-row">
-                <div class="price">
-                  ₹${p.price}
-                  ${p.oldPrice ? `<span class="price-old">₹${p.oldPrice}</span>` : ''}
-                </div>
-                <button class="btn-add-cart" onclick="window.CoorgDB.addToCart('${p.id}'); window.openCartDrawer();" title="Add to Basket">
-                  <i class="fa-solid fa-basket-shopping"></i>
+      function renderBestSellers() {
+        const bestSellers = window.CoorgDB.getProducts().slice(0, 4); // Fetch first 4
+        const container = document.getElementById("bestsellers-container");
+        if (container && bestSellers.length > 0) {
+          container.innerHTML = bestSellers.map(p => `
+            <div class="product-card">
+              <div class="product-card-img-wrapper">
+                <a href="product.html?id=${p.id}">
+                  <img src="${p.image}" alt="${p.name}" class="product-card-img">
+                </a>
+                ${p.badge ? `<span class="badge-tag">${p.badge}</span>` : ''}
+                <button class="wishlist-btn" onclick="toggleWishlist(this, '${p.id}')" title="Add to Wishlist">
+                  <i class="fa-regular fa-heart"></i>
                 </button>
               </div>
+              <div class="product-card-body">
+                <div class="product-card-category">${p.category}</div>
+                <h3 class="product-card-title"><a href="product.html?id=${p.id}">${p.name}</a></h3>
+                <div class="product-rating">
+                  ${getStarHTML(p.rating)}
+                  <span>(${p.ratingCount})</span>
+                </div>
+                <div class="product-card-price-row">
+                  <div class="price">
+                    ₹${p.price}
+                    ${p.oldPrice ? `<span class="price-old">₹${p.oldPrice}</span>` : ''}
+                  </div>
+                  <button class="btn-add-cart" onclick="window.CoorgDB.addToCart('${p.id}'); window.openCartDrawer();" title="Add to Basket">
+                    <i class="fa-solid fa-basket-shopping"></i>
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        `).join('');
+          `).join('');
+        }
+      }
+      renderBestSellers();
+      if (window.CoorgDB && window.CoorgDB.init) {
+        window.CoorgDB.init().then(renderBestSellers).catch(renderBestSellers);
       }
 
       // Initialize simple client testimonials slider

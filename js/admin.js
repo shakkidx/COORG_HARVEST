@@ -1,7 +1,11 @@
 // ADMIN DASHBOARD CONTROLLER - COORG HARVEST
 document.addEventListener("DOMContentLoaded", async function() {
   // Initialize and sync database from server
-  await window.CoorgDB.init();
+  try {
+    await window.CoorgDB.init();
+  } catch (e) {
+    console.warn("Admin DB sync notice:", e);
+  }
 
   // 2. Set Active Date
   document.getElementById("admin-date-string").textContent = new Date().toLocaleDateString(undefined, {

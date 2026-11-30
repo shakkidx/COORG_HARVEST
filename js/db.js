@@ -1,8 +1,14 @@
 // COORG HARVEST SERVER-SYNCED DATABASE ADAPTER & CACHING LAYER
 (function() {
+  // Pre-populate cache synchronously from LocalStorage if available
+  let cachedProds = [];
+  try {
+    cachedProds = JSON.parse(localStorage.getItem("coorg_harvest_products")) || [];
+  } catch(e) {}
+
   // Client-side cache memory
   let cache = {
-    products: [],
+    products: cachedProds,
     coupons: [],
     orders: [],
     logs: [],
@@ -24,14 +30,18 @@
             return res.json();
           })
           .then(data => {
-            cache.products = data.products || [];
-            cache.coupons = data.coupons || [];
-            cache.orders = data.orders || [];
-            cache.logs = data.logs || [];
-            cache.categories = data.categories || [];
-            cache.settings = data.settings || {};
-            cache.purchases = data.purchases || [];
-            cache.damagedStock = data.damagedStock || [];
+            if (data && data.products && data.products.length > 0) {
+              cache.products = data.products;
+            } else if (!cache.products || cache.products.length === 0) {
+              cache.products = getFallbackProducts();
+            }
+            if (data && data.coupons && data.coupons.length > 0) cache.coupons = data.coupons;
+            if (data && data.orders && data.orders.length > 0) cache.orders = data.orders;
+            if (data && data.logs) cache.logs = data.logs;
+            if (data && data.categories && data.categories.length > 0) cache.categories = data.categories;
+            if (data && data.settings) cache.settings = { ...cache.settings, ...data.settings };
+            if (data && data.purchases) cache.purchases = data.purchases;
+            if (data && data.damagedStock) cache.damagedStock = data.damagedStock;
             
             // Sync fallback storage
             localStorage.setItem("coorg_harvest_products", JSON.stringify(cache.products));
@@ -44,9 +54,10 @@
             localStorage.setItem("coorg_harvest_damaged_stock", JSON.stringify(cache.damagedStock));
             
             console.log("🌿 CoorgDB: Sync with Hostinger MySQL Database completed successfully.");
+            return cache;
           })
           .catch(err => {
-            console.warn("⚠️ CoorgDB: Sync failed. Falling back to LocalStorage.", err.message);
+            console.warn("⚠️ CoorgDB: Server sync fallback mode active.", err.message);
             // Load from LocalStorage fallback or default seed
             let localProducts = null;
             try {
@@ -61,7 +72,7 @@
               localStorage.removeItem("coorg_harvest_categories");
             }
 
-            cache.products = localProducts || getFallbackProducts();
+            cache.products = (localProducts && localProducts.length > 0) ? localProducts : getFallbackProducts();
             cache.products.forEach(p => {
               if (p.gstType === undefined || !p.gstType) p.gstType = "inclusive";
               if (p.gstRate === undefined || p.gstRate === null) p.gstRate = 5;
@@ -143,6 +154,7 @@
             localStorage.setItem("coorg_harvest_settings", JSON.stringify(cache.settings));
             localStorage.setItem("coorg_harvest_purchases", JSON.stringify(cache.purchases));
             localStorage.setItem("coorg_harvest_damaged_stock", JSON.stringify(cache.damagedStock));
+            return cache;
           });
       }
       return initPromise;
@@ -150,10 +162,22 @@
 
     // 2. PRODUCTS CRUD
     getProducts: function() {
+      if (!cache.products || cache.products.length === 0) {
+        let localProducts = null;
+        try {
+          localProducts = JSON.parse(localStorage.getItem("coorg_harvest_products"));
+        } catch (e) {}
+        if (localProducts && localProducts.length > 0 && !localProducts.some(p => p.id === 'spices-black-pepper')) {
+          cache.products = localProducts;
+        } else {
+          cache.products = getFallbackProducts();
+        }
+      }
       return cache.products;
     },
     getProductById: function(id) {
-      return cache.products.find(p => p.id === id);
+      const prods = this.getProducts();
+      return prods.find(p => p.id === id);
     },
     addProduct: async function(product) {
       cache.products.push(product);
@@ -589,6 +613,21 @@
 
     // 7. CATEGORIES CRUD
     getCategories: function() {
+      if (!cache.categories || cache.categories.length === 0) {
+        try {
+          cache.categories = JSON.parse(localStorage.getItem("coorg_harvest_categories")) || [];
+        } catch(e) {}
+        if (!cache.categories || cache.categories.length === 0) {
+          cache.categories = [
+            { id: "coorg-spices", name: "Coorg Spices" },
+            { id: "tea-collection", name: "Tea Collection" },
+            { id: "coffee-collection", name: "Coffee Collection" },
+            { id: "forest-honey", name: "Forest Honey" },
+            { id: "wellness-products", name: "Wellness Products" },
+            { id: "coorg-specialties", name: "Coorg Specialties" }
+          ];
+        }
+      }
       return cache.categories;
     },
     addCategory: async function(categoryName) {

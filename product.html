@@ -53,7 +53,13 @@
     let selectedRating = 5; // Default rating for review submission
 
     document.addEventListener("DOMContentLoaded", async function() {
-      await window.CoorgDB.init();
+      try {
+        if (window.CoorgDB && window.CoorgDB.init) {
+          await window.CoorgDB.init();
+        }
+      } catch (e) {
+        console.warn("DB init notice:", e);
+      }
       const urlParams = new URLSearchParams(window.location.search);
       const productId = urlParams.get("id");
       

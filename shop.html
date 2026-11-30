@@ -199,7 +199,7 @@
       }
 
       // 1. Initial configuration
-      const products = window.CoorgDB.getProducts();
+      let products = window.CoorgDB.getProducts();
       
       const sidebarSearch = document.getElementById("sidebar-search");
       const categoryCheckboxes = document.querySelectorAll(".cat-checkbox");
@@ -251,8 +251,22 @@
       // 4. Initial filter execution
       applyFilters();
 
+      // 5. Asynchronous sync callback to ensure products are updated once DB sync resolves
+      if (window.CoorgDB && window.CoorgDB.init) {
+        window.CoorgDB.init().then(() => {
+          products = window.CoorgDB.getProducts();
+          applyFilters();
+        }).catch(() => {
+          products = window.CoorgDB.getProducts();
+          applyFilters();
+        });
+      }
+
       // Core filter computation
       function applyFilters() {
+        if (!products || products.length === 0) {
+          products = window.CoorgDB.getProducts();
+        }
         let filtered = [...products];
 
         // Search text
